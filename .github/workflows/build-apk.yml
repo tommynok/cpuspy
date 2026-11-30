@@ -52,19 +52,22 @@ jobs:
         run: |
           echo "=== Release APK Signature Information ==="
           APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | sort -V | tail -n 1)
-          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/*.apk || true
+          for apk in app/build/outputs/apk/**/release/*.apk; do
+            echo "Checking: $apk ($(wc -c < "$apk") bytes)"
+            "$APKSIGNER" verify --verbose --print-certs "$apk" || true
+          done
 
-      - name: Upload Release APK
+      - name: Upload Release APKs
         uses: actions/upload-artifact@v4
         with:
-          name: cpuspy-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: cpuspy-release-apks
+          path: app/build/outputs/apk/**/release/*.apk
 
-      - name: Upload Debug APK
+      - name: Upload Debug APKs
         uses: actions/upload-artifact@v4
         with:
-          name: cpuspy-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: cpuspy-debug-apks
+          path: app/build/outputs/apk/**/debug/*.apk
 
       - name: Publish GitHub Release
         if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')
@@ -75,6 +78,6 @@ jobs:
           prerelease: false
           make_latest: true
           files: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/**/release/*.apk
+            app/build/outputs/apk/**/debug/*.apk
           generate_release_notes: true

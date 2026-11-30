@@ -1,0 +1,482 @@
+//-----------------------------------------------------------------------------
+//
+// (C) Brandon Valosek, 2011 <bvalosek@gmail.com>
+//
+//-----------------------------------------------------------------------------
+
+package com.bvalosek.cpuspy.ui;
+
+// imports
+import java.util.ArrayList;
+import java.util.List;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.graphics.PorterDuff;
+import android.graphics.drawable.Drawable;
+import android.os.AsyncTask;
+import android.os.Build;
+import android.os.Bundle;
+import android.preference.PreferenceManager;
+import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import com.bvalosek.cpuspy.*;
+import com.bvalosek.cpuspy.CpuStateMonitor.CpuState;
+
+import android.util.Log;
+
+/** main activity class */
+public class HomeActivity extends Activity
+{
+    private static final String TAG = "CpuSpy";
+
+    private CpuSpyApp _app = null;
+
+    // the views
+    private CpuStatesChartView _uiStatesChart = null;
+    private LinearLayout    _uiStatesView = null;
+    private TextView        _uiAdditionalStates = null;
+    private TextView        _uiTotalStateTime = null;
+    private TextView        _uiHeaderAdditionalStates = null;
+    private TextView        _uiHeaderTotalStateTime = null;
+    private TextView        _uiStatesWarning = null;
+    private TextView        _uiKernelString = null;
+
+    /** whether or not we're updating the data in the background */
+    private boolean     _updatingData = false;
+
+    public static boolean DEMO_MODE = false;
+
+    private boolean isDarkTheme() {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        String themeMode = prefs.getString("theme_mode", "system");
+
+        if ("dark".equals(themeMode)) {
+            return true;
+        } else if ("light".equals(themeMode)) {
+            return false;
+        } else {
+            int nightModeFlags = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return (nightModeFlags == Configuration.UI_MODE_NIGHT_YES);
+        }
+    }
+
+    /** Apply chosen theme before views are created */
+    private void applyTheme() {
+        try {
+            boolean isDark = isDarkTheme();
+            if (isDark) {
+                setTheme(R.style.Theme_CpuSpy_Dark);
+            } else {
+                setTheme(R.style.Theme_CpuSpy_Light);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error applying theme", e);
+        }
+    }
+
+    /** Ensure status bar & navigation bar icons match the theme */
+    private void updateSystemBars() {
+        try {
+            boolean isDark = isDarkTheme();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                View decorView = getWindow().getDecorView();
+                int flags = decorView.getSystemUiVisibility();
+                if (isDark) {
+                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                } else {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    if (isDark) {
+                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    } else {
+                        flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                }
+                decorView.setSystemUiVisibility(flags);
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                getWindow().setStatusBarColor(isDark ? 0xFF121212 : 0xFFF8F9FA);
+                getWindow().setNavigationBarColor(isDark ? 0xFF121212 : 0xFFF8F9FA);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error updating system bars", e);
+        }
+    }
+
+    /** Initialize the Activity */
+    @Override public void onCreate(Bundle savedInstanceState)
+    {
+        applyTheme();
+        super.onCreate(savedInstanceState);
+
+        try {
+            setContentView(R.layout.home_layout);
+            updateSystemBars();
+            _app = (CpuSpyApp)getApplicationContext();
+            findViews();
+
+            setTitle(getString(R.string.app_name) + " v" + BuildConfig.VERSION_NAME);
+
+            // see if we're updating data during a config change (rotate screen)
+            if (savedInstanceState != null) {
+                _updatingData = savedInstanceState.getBoolean("updatingData");
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error in onCreate", e);
+            finish();
+        }
+
+        try {
+            DEMO_MODE = getIntent().getBooleanExtra("demo_mode", false);
+        } catch (Exception e) {
+            Log.e(TAG, "Error reading demo extra", e);
+        }
+
+        if (BuildConfig.DEBUG && DEMO_MODE)
+        {
+            _app.getCpuStateMonitor().setDemoMode();
+        }
+    }
+
+    /** When the activity is about to change orientation */
+    @Override public void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        try {
+            outState.putBoolean("updatingData", _updatingData);
+        } catch (Exception e) {
+            Log.e(TAG, "Error in onSaveInstanceState", e);
+        }
+    }
+
+    /** Update the view when the application regains focus */
+    @Override public void onResume () {
+        super.onResume();
+        updateSystemBars();
+        try {
+            refreshData();
+        } catch (Exception e) {
+            Log.e(TAG, "Error in onResume", e);
+        }
+        if (BuildConfig.DEBUG && DEMO_MODE)
+        {
+            _app.getCpuStateMonitor().setDemoMode();
+        }
+    }
+
+    /** Map all of the UI elements to member variables */
+    private void findViews() {
+        try {
+            _uiStatesChart = (CpuStatesChartView)findViewById(R.id.ui_states_chart);
+            _uiStatesView = (LinearLayout)findViewById(R.id.ui_states_view);
+            _uiKernelString = (TextView)findViewById(R.id.ui_kernel_string);
+            _uiAdditionalStates = (TextView)findViewById(
+                    R.id.ui_additional_states);
+            _uiHeaderAdditionalStates = (TextView)findViewById(
+                    R.id.ui_header_additional_states);
+            _uiHeaderTotalStateTime = (TextView)findViewById(
+                    R.id.ui_header_total_state_time);
+            _uiStatesWarning = (TextView)findViewById(R.id.ui_states_warning);
+            _uiTotalStateTime = (TextView)findViewById(R.id.ui_total_state_time);
+        } catch (Exception e) {
+            Log.e(TAG, "Error finding views", e);
+        }
+    }
+
+    /** Update menu icons tint for current theme */
+    private void updateMenuIcons(Menu menu) {
+        if (menu == null) return;
+        boolean dark = isDarkTheme();
+        int iconColor = dark ? 0xFFFFFFFF : 0xFF202124;
+
+        MenuItem refreshItem = menu.findItem(R.id.menu_refresh);
+        if (refreshItem != null && refreshItem.getIcon() != null) {
+            Drawable icon = refreshItem.getIcon().mutate();
+            icon.setColorFilter(iconColor, PorterDuff.Mode.SRC_IN);
+            refreshItem.setIcon(icon);
+        }
+    }
+
+    /** called when we want to inflate the menu */
+    @Override public boolean onCreateOptionsMenu(Menu menu) {
+        try {
+            MenuInflater inflater = getMenuInflater();
+            inflater.inflate(R.menu.home_menu, menu);
+            updateMenuIcons(menu);
+        } catch (Exception e) {
+            Log.e(TAG, "Error creating menu", e);
+        }
+        return true;
+    }
+
+    @Override public boolean onPrepareOptionsMenu(Menu menu) {
+        updateMenuIcons(menu);
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+    /** Show theme selector dialog */
+    private void showThemeDialog() {
+        try {
+            final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+            final String currentTheme = prefs.getString("theme_mode", "system");
+
+            int checkedItem = 0;
+            if ("light".equals(currentTheme)) {
+                checkedItem = 1;
+            } else if ("dark".equals(currentTheme)) {
+                checkedItem = 2;
+            }
+
+            final String[] themeValues = new String[] { "system", "light", "dark" };
+            final String[] themeTitles = new String[] {
+                getString(R.string.theme_system),
+                getString(R.string.theme_light),
+                getString(R.string.theme_dark)
+            };
+
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            builder.setTitle(R.string.dialog_theme_title);
+            builder.setSingleChoiceItems(themeTitles, checkedItem, new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    try {
+                        String selected = themeValues[which];
+                        if (!selected.equals(currentTheme)) {
+                            prefs.edit().putString("theme_mode", selected).apply();
+                            dialog.dismiss();
+                            recreate();
+                        } else {
+                            dialog.dismiss();
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "Error saving theme preference", e);
+                        dialog.dismiss();
+                    }
+                }
+            });
+            builder.setNegativeButton(android.R.string.cancel, null);
+            builder.show();
+        } catch (Exception e) {
+            Log.e(TAG, "Error showing theme dialog", e);
+        }
+    }
+
+    /** Show Quick Help dialog */
+    private void showHelpDialog() {
+        try {
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            builder.setTitle(R.string.help_title);
+            builder.setMessage(R.string.help_text);
+            builder.setPositiveButton(android.R.string.ok, null);
+            builder.show();
+        } catch (Exception e) {
+            Log.e(TAG, "Error showing help dialog", e);
+        }
+    }
+
+    /** Show About dialog */
+    private void showAboutDialog() {
+        try {
+            String versionName = BuildConfig.VERSION_NAME;
+            String gitHash = BuildConfig.GitHash;
+            String versionText = "CPU Spy NG Lite v" + versionName + " (" + gitHash + ")";
+            String message = getString(R.string.about_text, versionText);
+
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            builder.setTitle(R.string.menu_about);
+            builder.setMessage(message);
+            builder.setPositiveButton(android.R.string.ok, null);
+            builder.show();
+        } catch (Exception e) {
+            Log.e(TAG, "Error showing about dialog", e);
+        }
+    }
+
+    /** called to handle a menu event */
+    @Override public boolean onOptionsItemSelected(MenuItem item) {
+        try {
+            int itemId = item.getItemId();
+
+            if (itemId == R.id.menu_refresh) {
+                refreshData();
+                return true;
+            }
+            else if (itemId == R.id.menu_reset) {
+                try {
+                    _app.getCpuStateMonitor().setOffsets();
+                } catch (Exception e) {
+                    Log.e(TAG, "Error resetting timers", e);
+                }
+                _app.saveOffsets();
+                updateView();
+                return true;
+            }
+            else if (itemId == R.id.menu_restore) {
+                _app.getCpuStateMonitor().removeOffsets();
+                _app.saveOffsets();
+                updateView();
+                return true;
+            }
+            else if (itemId == R.id.menu_theme) {
+                showThemeDialog();
+                return true;
+            }
+            else if (itemId == R.id.menu_help) {
+                showHelpDialog();
+                return true;
+            }
+            else if (itemId == R.id.menu_about) {
+                showAboutDialog();
+                return true;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error handling menu item", e);
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    /** Generate and update all UI elements */
+    public void updateView() {
+        try {
+            CpuStateMonitor monitor = _app.getCpuStateMonitor();
+            List<CpuState> states = monitor.getStates();
+            List<String> extraStates = new ArrayList<String>();
+
+            for (CpuState state : states) {
+                try {
+                    if (state.duration <= 0) {
+                        if (state.freq == 0) {
+                            extraStates.add(getString(R.string.state_deep_sleep));
+                        } else {
+                            extraStates.add(state.freq/1000 + " " + getString(R.string.unit_mhz));
+                        }
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "Error processing state row", e);
+                }
+            }
+
+            if (monitor.getStates().size() == 0) {
+                _uiStatesWarning.setVisibility(View.VISIBLE);
+                _uiHeaderTotalStateTime.setVisibility(View.GONE);
+                _uiTotalStateTime.setVisibility(View.GONE);
+                if (_uiStatesChart != null) _uiStatesChart.setVisibility(View.GONE);
+            } else {
+                _uiStatesWarning.setVisibility(View.GONE);
+                _uiHeaderTotalStateTime.setVisibility(View.VISIBLE);
+                _uiTotalStateTime.setVisibility(View.VISIBLE);
+                if (_uiStatesChart != null) {
+                    _uiStatesChart.setVisibility(View.VISIBLE);
+                    _uiStatesChart.setStates(states, monitor.getTotalStateTime(), this);
+                }
+            }
+
+            long totTime = monitor.getTotalStateTime() / 100;
+            _uiTotalStateTime.setText(sToString(totTime));
+
+            if (extraStates.size() > 0) {
+                int n = 0;
+                String str = "";
+
+                for (String s : extraStates) {
+                    if (n++ > 0)
+                        str += ", ";
+                    str += s;
+                }
+
+                _uiAdditionalStates.setVisibility(View.VISIBLE);
+                _uiHeaderAdditionalStates.setVisibility(View.VISIBLE);
+                _uiAdditionalStates.setText(str);
+            } else {
+                _uiAdditionalStates.setVisibility(View.GONE);
+                _uiHeaderAdditionalStates.setVisibility(View.GONE);
+            }
+
+            _uiKernelString.setText(_app.getKernelVersion());
+        } catch (Exception e) {
+            Log.e(TAG, "Error updating view", e);
+        }
+    }
+
+    /** Attempt to update the time-in-state info */
+    public void refreshData() {
+        try {
+            if (!_updatingData) {
+                new RefreshStateDataTask().execute((Void)null);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error refreshing data", e);
+        }
+    }
+
+    /** @return A nicely formatted String representing tSec seconds */
+    private static String sToString(long tSec) {
+        try {
+            long h = (long)Math.floor(tSec / (60*60));
+            long m = (long)Math.floor((tSec - h*60*60) / 60);
+            long s = tSec % 60;
+            String sDur;
+            sDur = h + ":";
+            if (m < 10)
+                sDur += "0";
+            sDur += m + ":";
+            if (s < 10)
+                sDur += "0";
+            sDur += s;
+
+            return sDur;
+        } catch (Exception e) {
+            return "0:00:00";
+        }
+    }
+
+    /** Keep updating the state data off the UI thread for slow devices */
+    protected class RefreshStateDataTask extends AsyncTask<Void, Void, Void> {
+
+        /** Stuff to do on a seperate thread */
+        @Override protected Void doInBackground(Void... v) {
+            try {
+                CpuStateMonitor monitor = _app.getCpuStateMonitor();
+                monitor.updateStates();
+                _app.updateKernelVersion();
+            } catch (Exception e) {
+                Log.e(TAG, "Problem getting CPU states", e);
+            }
+
+            return null;
+        }
+
+        /** Executed on the UI thread right before starting the task */
+        @Override protected void onPreExecute() {
+            try {
+                _updatingData = true;
+            } catch (Exception e) {
+                Log.e(TAG, "Error in onPreExecute", e);
+            }
+        }
+
+        /** Executed on UI thread after task */
+        @Override protected void onPostExecute(Void v) {
+            try {
+                _updatingData = false;
+                updateView();
+            } catch (Exception e) {
+                Log.e(TAG, "Error in onPostExecute", e);
+            }
+        }
+    }
+}

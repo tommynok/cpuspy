@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CPU Spy NG Lite</string>
+    <string name="menu_help">Справка</string>
+    <string name="help_title">Краткая справка</string>
+    <string name="help_text">• 🔄 Обновить — обновить текущие данные.\n\n• 🗑 Сбросить / ↩ Восстановить таймеры — обнуление таймеров частот или восстановление с момента загрузки.</string>
+    <string name="menu_about">О приложении</string>
+    <string name="about_text">%1$s\n\nМониторинг частот процессора и глубокого сна (Deep Sleep).\n\nАвтор оригинала: Brandon Valosek (2011)\nReloaded: zoffcc\nФорк: tommynok (CPU Spy NG Lite)</string>
+</resources>

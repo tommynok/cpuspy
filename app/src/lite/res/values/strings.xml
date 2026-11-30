@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CPU Spy NG Lite</string>
+    <string name="menu_help">Help</string>
+    <string name="help_title">Quick Help</string>
+    <string name="help_text">• 🔄 Refresh — update current statistics.\n\n• 🗑 Reset / ↩ Restore Timers — reset frequency counters or restore since boot.</string>
+    <string name="menu_about">About</string>
+    <string name="about_text">%1$s\n\nCPU frequencies and Deep Sleep monitor.\n\nOriginal author: Brandon Valosek (2011)\nReloaded: zoffcc\nFork: tommynok (CPU Spy NG Lite)</string>
+</resources>

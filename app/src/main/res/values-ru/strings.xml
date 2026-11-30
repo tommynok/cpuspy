@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CPU Spy NG</string>
     <string name="header_time_in_state">Время в состояниях</string>
     <string name="header_unused_states">Неиспользуемые частоты ЦП</string>
     <string name="header_total_state_time">Общее время работы</string>
@@ -17,21 +16,4 @@
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
     <string name="kernel_info_unavailable">Информация о ядре недоступна</string>
-    <string name="tab_frequencies">Частоты</string>
-    <string name="tab_wakelocks">Вейклоки</string>
-    <string name="menu_wakelocks">Вейклоки</string>
-    <string name="menu_frequencies">Частоты</string>
-    <string name="wakelocks_no_root">Нет доступа к вейклокам.\nТребуются повышенные привилегии:\nRoot (KernelSU / Magisk / APatch), Shizuku или Porter.\n(Нажмите для запроса прав или повтора)</string>
-    <string name="wakelocks_empty_data">Вейклоки пока не зафиксированы или отсутствуют.\nНажмите для обновления.</string>
-    <string name="wakelocks_title">CPU Spy NG • Вейклоки</string>
-    <string name="wakelocks_loading">Сбор данных о вейклоках…</string>
-    <string name="menu_filter">Фильтр</string>
-    <string name="filter_apps_only">Только приложения</string>
-    <string name="filter_all_wakelocks">Все вейклоки (включая ядро)</string>
-    <string name="filter_status_format">Фильтр: %1$s</string>
-    <string name="menu_help">Справка</string>
-    <string name="help_title">Краткая справка</string>
-    <string name="help_text">• ⏰ Будильник / 📊 График — переключение между частотами CPU и вейклоками (значок тусклый или серый, если нет доступа). Отображение вейклоков требует Root, Shizuku или Porter.\n\n• ≡ Фильтр — переключение фильтра вейклоков («Только приложения» ↔ «Все вейклоки и ядро»).\n\n• 🔄 Обновить — обновить текущие данные.\n\n• 🗑 Сбросить / ↩ Восстановить таймеры — обнуление таймеров частот или восстановление с момента загрузки.</string>
-    <string name="menu_about">О приложении</string>
-    <string name="about_text">%1$s\n\nМониторинг частот процессора, глубокого сна (Deep Sleep) и блокировок пробуждения (вейклоков).\n\nАвтор оригинала: Brandon Valosek (2011)\nReloaded: zoffcc\nФорк: tommynok (CPU Spy NG)</string>
 </resources>
