@@ -529,7 +529,20 @@ public class HomeActivity extends Activity
         }
     }
 
-    /** Show About & Quick Help dialog */
+    /** Show Quick Help dialog */
+    private void showHelpDialog() {
+        try {
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            builder.setTitle(R.string.help_title);
+            builder.setMessage(R.string.help_text);
+            builder.setPositiveButton(android.R.string.ok, null);
+            builder.show();
+        } catch (Exception e) {
+            Log.e(TAG, "Error showing help dialog", e);
+        }
+    }
+
+    /** Show About dialog */
     private void showAboutDialog() {
         try {
             String versionName = "2.1.0";
@@ -595,6 +608,10 @@ public class HomeActivity extends Activity
             }
             else if (itemId == R.id.menu_theme) {
                 showThemeDialog();
+                return true;
+            }
+            else if (itemId == R.id.menu_help) {
+                showHelpDialog();
                 return true;
             }
             else if (itemId == R.id.menu_about) {

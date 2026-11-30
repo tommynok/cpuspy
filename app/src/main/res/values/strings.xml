@@ -29,6 +29,9 @@
     <string name="filter_apps_only">Apps only</string>
     <string name="filter_all_wakelocks">All wakelocks (including kernel)</string>
     <string name="filter_status_format">Filter: %1$s</string>
+    <string name="menu_help">Help</string>
+    <string name="help_title">Quick Help</string>
+    <string name="help_text">• ⏰ Alarm / 📊 Chart — switch between CPU frequencies and wakelocks (icon is dimmed or grey if no access). Displaying wakelocks requires Root, Shizuku or Porter.\n\n• ≡ Filter — toggle wakelock filter (\"Apps only\" ↔ \"All wakelocks and kernel\").\n\n• 🔄 Refresh — update current statistics.\n\n• 🗑 Reset / ↩ Restore Timers — reset frequency counters or restore since boot.</string>
     <string name="menu_about">About</string>
-    <string name="about_text">%1$s\n\nCPU frequencies, Deep Sleep and wake lock monitor.\n\nOriginal author: Brandon Valosek (2011)\nReloaded: zoffcc\nFork: tommynok (CPU Spy NG)\n\nQuick Help:\n• ⏰ Alarm / 📊 Chart — switch between CPU frequencies and wakelocks (icon is dimmed or grey if no access). Displaying wakelocks requires Root, Shizuku or Porter.\n• ≡ Filter — wakelock filter (\"Apps only\" ↔ \"All wakelocks and kernel\").</string>
+    <string name="about_text">%1$s\n\nCPU frequencies, Deep Sleep and wake lock monitor.\n\nOriginal author: Brandon Valosek (2011)\nReloaded: zoffcc\nFork: tommynok (CPU Spy NG)</string>
 </resources>
