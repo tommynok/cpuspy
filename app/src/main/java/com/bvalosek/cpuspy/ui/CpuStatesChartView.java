@@ -142,6 +142,10 @@ public class CpuStatesChartView extends View {
         }
     }
 
+    public void setStates(List<CpuState> states, long totalTime, Context context) {
+        setData(states, totalTime, context);
+    }
+
     public void setData(List<CpuState> states, long totalTime, Context context) {
         mItems.clear();
         mMaxDuration = 1;

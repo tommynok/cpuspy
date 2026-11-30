@@ -354,11 +354,14 @@ public class HomeActivity extends Activity
         try {
             CpuStateMonitor monitor = _app.getCpuStateMonitor();
             List<CpuState> states = monitor.getStates();
+            List<CpuState> activeStates = new ArrayList<CpuState>();
             List<String> extraStates = new ArrayList<String>();
 
             for (CpuState state : states) {
                 try {
-                    if (state.duration <= 0) {
+                    if (state.duration > 0) {
+                        activeStates.add(state);
+                    } else {
                         if (state.freq == 0) {
                             extraStates.add(getString(R.string.state_deep_sleep));
                         } else {
@@ -381,7 +384,7 @@ public class HomeActivity extends Activity
                 _uiTotalStateTime.setVisibility(View.VISIBLE);
                 if (_uiStatesChart != null) {
                     _uiStatesChart.setVisibility(View.VISIBLE);
-                    _uiStatesChart.setStates(states, monitor.getTotalStateTime(), this);
+                    _uiStatesChart.setData(activeStates, monitor.getTotalStateTime(), this);
                 }
             }
 
